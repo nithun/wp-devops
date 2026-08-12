@@ -1,0 +1,54 @@
+# Mounted at /etc/mysql/conf.d/zz-tuning.cnf
+#
+# WHY: stock mysql:8.0 ships innodb_buffer_pool_size = 128M. Against a 2,535 MB
+# database that means ~5% of the data can be held in RAM. Measured consequence:
+# buffer pool hit ratio 86.3% (239M of 1.74B reads went to disk) and
+# innodb_buffer_pool_wait_free = 2183, meaning the pool was under real pressure.
+#
+# Raising the pool to 4G moved the hit ratio to 97.84% and wait_free to 0.
+#
+# CHECK YOURS BEFORE COPYING THESE VALUES:
+#   SHOW GLOBAL STATUS LIKE 'Innodb_buffer_pool_read%';
+#     hit ratio = 1 - (reads / read_requests).  Target > 99%.
+#   SHOW GLOBAL STATUS LIKE 'Innodb_buffer_pool_wait_free';   -- want 0
+#   SELECT ROUND(SUM(data_length+index_length)/1024/1024) AS mb FROM information_schema.tables;
+#
+# Size the pool to hold the working set with headroom, and CONFIRM THE HOST HAS
+# THE RAM. A buffer pool larger than available memory is worse than a small one.
+
+[mysqld]
+
+# Must be a multiple of instances * chunk_size (4 * 128M = 512M). 4G = 8 * 512M.
+innodb_buffer_pool_size      = 4G
+innodb_buffer_pool_instances = 4
+
+# Stops double-caching (OS page cache + buffer pool). Standard for a dedicated
+# or containerised database; frees RAM for the pool itself.
+innodb_flush_method          = O_DIRECT
+
+# Stock 200 assumes one slow spindle. These values assume SSDs.
+# DO NOT copy them onto spinning disks.
+innodb_io_capacity           = 2000
+innodb_io_capacity_max       = 4000
+
+# Stock redo capacity is 100M — small for a write-heavy site (publishing, view
+# counters, oembed cache), causing frequent aggressive checkpoint flushes.
+# Dynamic since 8.0.30. Costs 1 GB of disk.
+innodb_redo_log_capacity     = 1G
+
+# Fewer on-disk temp tables for WordPress's heavy term/taxonomy joins.
+tmp_table_size               = 128M
+max_heap_table_size          = 128M
+
+max_connections              = 200
+
+# Slow query log: cheap, and tells you which queries are actually slow instead
+# of guessing. Worth more than most tuning.
+slow_query_log               = 1
+long_query_time              = 1
+
+# NOTE: innodb_flush_log_at_trx_commit is deliberately left at the default 1
+# (full ACID durability). Setting it to 2 is faster and can lose up to ~1s of
+# committed transactions on host crash. That may be an acceptable trade — but it
+# is a DATA DURABILITY decision and must never be made silently to win a
+# benchmark.

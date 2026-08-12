@@ -69,7 +69,14 @@ copy_tree() {
   [ -d "$SRC/$dir" ] || return 0
   # -print0/read -d '' so paths with spaces survive
   while IFS= read -r -d '' f; do
-    copy_file "${f#"$SRC/"}"
+    local rel="${f#"$SRC/"}"
+    # Never install per-user runtime state. These are gitignored, so a fresh
+    # clone has none — but a clone that has been used locally does, and copying
+    # one project's interaction log into another would corrupt both.
+    case "$(basename "$rel")" in
+      interactions.jsonl|triage.json) continue ;;
+    esac
+    copy_file "$rel"
   done < <(find "$SRC/$dir" -type f -print0)
 }
 

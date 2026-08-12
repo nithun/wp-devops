@@ -79,9 +79,18 @@ hr
 # --- 2. Disk: sequential write ---
 # Not the whole story for a database, but a 2x gap here shows up in every
 # uncached page load. conv=fdatasync so we measure the disk, not the page cache.
-echo "[2/4] Disk — sequential write (512 MB, fdatasync)"
+echo "[2/4] Disk — sequential write (512 MB)"
 TMPF="$(mktemp -t wpbench.XXXXXX)"
-if dd if=/dev/zero of="$TMPF" bs=1M count=512 conv=fdatasync 2>&1 | tail -1 | sed 's/^/      /'; then :; fi
+# conv=fdatasync is GNU-only; BSD/macOS dd rejects it. Probe once, then fall
+# back to an explicit sync so the number still reflects the disk, not the page
+# cache. (Your servers are probably GNU; your laptop probably isn't.)
+if dd if=/dev/zero of=/dev/null bs=1 count=1 conv=fdatasync >/dev/null 2>&1; then
+  dd if=/dev/zero of="$TMPF" bs=1M count=512 conv=fdatasync 2>&1 | tail -1 | sed 's/^/      /'
+else
+  dd if=/dev/zero of="$TMPF" bs=1m count=512 2>&1 | tail -1 | sed 's/^/      /'
+  sync
+  echo "      (no conv=fdatasync on this dd — figure includes page cache, so it reads high)"
+fi
 rm -f "$TMPF"
 hr
 

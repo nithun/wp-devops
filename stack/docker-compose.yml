@@ -1,0 +1,99 @@
+# wp-devops golden-path WordPress stack.
+#
+#   reverse proxy -> nginx-cache -> wordpress (php/apache) -> mysql
+#                                        \-> redis (object cache)
+#
+# The reverse proxy MUST point at the `nginx-cache` service, not at `wordpress`.
+# Pointing it at wordpress is the most common error with this stack: everything
+# looks healthy and the page cache serves nothing.
+#
+# Traefik labels are shown below; adapt for Caddy/nginx/whatever you run.
+# Replace example.com throughout, then copy .env.example to .env.
+
+services:
+  db:
+    image: mysql:8.0
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      MYSQL_DATABASE: ${MYSQL_DATABASE}
+      MYSQL_USER: ${MYSQL_USER}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+    volumes:
+      - ./db-data:/var/lib/mysql
+      - ./mysql-tuning.cnf:/etc/mysql/conf.d/zz-tuning.cnf:ro
+    # Never publish 3306. Only `wordpress` needs to reach the database.
+    networks: [edge]
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    # --save "" : this is a cache. Losing it on restart costs one slow page,
+    #             not data. allkeys-lru evicts sensibly instead of erroring.
+    command: ["redis-server","--maxmemory","512mb","--maxmemory-policy","allkeys-lru","--save",""]
+    volumes:
+      - redis-data:/data
+    # Isolated network, no internet route -> no password needed. If you expose
+    # Redis at all, it MUST be authenticated.
+    networks: [cache]
+
+  wordpress:
+    image: wordpress:6-php8.3-apache
+    restart: unless-stopped
+    depends_on: [db, redis]
+    environment:
+      WORDPRESS_DB_HOST: db:3306
+      WORDPRESS_DB_NAME: ${MYSQL_DATABASE}
+      WORDPRESS_DB_USER: ${MYSQL_USER}
+      WORDPRESS_DB_PASSWORD: ${MYSQL_PASSWORD}
+      # NOTE: WORDPRESS_CONFIG_EXTRA is deliberately absent. The image only
+      # writes wp-config.php on FIRST run, so it silently does nothing on an
+      # existing install. Use `wp config set` instead. (lessons L-010)
+    volumes:
+      - ./wp-content:/var/www/html/wp-content
+      - ./php-tuning.ini:/usr/local/etc/php/conf.d/zz-tuning.ini:ro
+      - ./apache-tuning.conf:/etc/apache2/conf-enabled/zz-tuning.conf:ro
+      # Shared with nginx-cache so the purge plugin (running as the PHP user
+      # here) can delete cache files written by nginx workers over there.
+      - nginx-cache-data:/var/cache/nginx/wordpress
+    networks: [edge, cache]
+
+  nginx-cache:
+    image: nginx:1.27-alpine
+    restart: unless-stopped
+    depends_on: [wordpress]
+    volumes:
+      - ./nginx-cache.conf:/etc/nginx/nginx.conf:ro
+      - nginx-cache-data:/var/cache/nginx/wordpress
+      # Read-only: nginx serves uploads (and their .webp siblings) directly
+      # without ever proxying to PHP, and can never write here.
+      - ./wp-content:/var/www/html/wp-content:ro
+    # Workers run as www-data (uid 33) to match the WordPress container, so the
+    # unlink-based cache purge can actually delete these files. The alpine image
+    # may not have the user, hence the guard.
+    command:
+      - /bin/sh
+      - -c
+      - "grep -q '^www-data:' /etc/passwd || echo 'www-data:x:33:33:www-data:/var/www:/sbin/nologin' >> /etc/passwd;
+         grep -q '^www-data:' /etc/group  || echo 'www-data:x:33:' >> /etc/group;
+         mkdir -p /tmp/nginx-client /tmp/nginx-proxy /var/cache/nginx/wordpress;
+         chown -R 33:33 /var/cache/nginx/wordpress /tmp/nginx-client /tmp/nginx-proxy;
+         exec nginx -g 'daemon off;'"
+    networks: [edge]
+    labels:
+      # THE ROUTER POINTS HERE, at the cache — not at `wordpress`.
+      - traefik.enable=true
+      - traefik.http.routers.wp.rule=Host(`example.com`) || Host(`www.example.com`)
+      - traefik.http.routers.wp.entrypoints=websecure
+      - traefik.http.routers.wp.tls.certresolver=le
+      - traefik.http.services.wp.loadbalancer.server.port=80
+
+networks:
+  # Shared with the reverse proxy. Create once: docker network create edge
+  edge: {external: true}
+  cache: {driver: bridge}
+
+volumes:
+  redis-data:
+  nginx-cache-data:
