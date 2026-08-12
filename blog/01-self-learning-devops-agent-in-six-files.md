@@ -223,8 +223,8 @@ read.
 
 ## The working version
 
-The complete implementation — plus nine WordPress skills, four agents, and a
-production Docker stack — is here:
+The complete implementation — plus eleven WordPress and hosting skills, four
+agents, and a production Docker stack — is here:
 
 **[github.com/nithun/wp-devops](https://github.com/nithun/wp-devops)** — MIT.
 
@@ -234,9 +234,10 @@ cd wp-devops && ./install.sh /path/to/your/project
 ```
 
 It ships with fourteen lessons already written down, from two production
-WordPress sites. Most of them cost me real time to learn. The first post in this
-series covers what those sites taught me about performance, including the
-modernization that made a site exactly zero milliseconds faster.
+WordPress sites. Most of them cost me real time to learn — including the audit
+that found a site's entire database sitting downloadable in the public web root,
+and the four-part stack modernization that made a page exactly zero milliseconds
+faster. Those are the next posts in this series.
 
 The pattern generalizes past WordPress. Any domain where you keep re-explaining
 the same context to an agent is a domain that wants six files.

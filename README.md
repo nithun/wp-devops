@@ -53,6 +53,7 @@ you what it found. From there:
 
 | You say | What happens |
 |---|---|
+| `Audit this site, change nothing` | `wp-guardian` runs the read-only diagnostic pass |
 | `Deploy a WordPress stack for example.com` | `wp-deployer` stands up the golden-path stack |
 | `My site is slow` | `wp-optimizer` benchmarks the layers, then fixes the slow one |
 | `Harden this site` | `wp-guardian` applies the security baseline |
@@ -97,10 +98,11 @@ not install is worse than one that says so plainly.
 | `wp-guardian` | Hardening, backups, restore drills, monitoring | Call a backup working without a test restore |
 | `retrospective` | Turn what happened into written lessons | Touch your site |
 
-### Nine skills
+### Eleven skills
 
 | Skill | What it knows |
 |---|---|
+| `wp-audit-inherited` | The read-only diagnostic pass on a site you didn't build — **start here** |
 | `wp-deploy-stack` | The compose stack, proxy wiring, first boot |
 | `wp-page-cache` | nginx `proxy_cache`, bypass rules, purge-on-publish |
 | `wp-object-cache-php` | Redis object cache, OPcache, realpath cache |
@@ -110,6 +112,7 @@ not install is worse than one that says so plainly.
 | `wp-backup-restore` | Nightly dump, offsite mirror, and the restore drill |
 | `wp-monitoring` | Probes, cache hit-rate from logs, push-based monitoring |
 | `wp-migrate-cutover` | Host moves, certificates, post-cutover verification |
+| `vm-multi-app-hosting` | Running many independent apps on one box without them colliding |
 
 ### A self-learning layer, in six files
 
@@ -126,8 +129,25 @@ counts the lines, and when enough accumulate the `retrospective` agent turns the
 into rules that get read at the start of every future task.
 
 It ships with 14 lessons already written down, so it's useful on the first run.
-Post #2 in [`blog/`](blog/) explains how to build this yourself from scratch if
-you'd rather understand it than clone it.
+
+---
+
+## The write-ups
+
+Where all of this came from. Plain markdown in [`blog/`](blog/) — read them here
+or wherever they've been syndicated.
+
+1. **[Build a Self-Learning DevOps Agent in Six Files](blog/01-self-learning-devops-agent-in-six-files.md)**
+   — the pattern above, from scratch, if you'd rather understand it than clone it.
+2. **[The Database Was Downloadable From the Website](blog/02-the-database-was-downloadable.md)**
+   — a read-only audit of a 300,000-post site nobody had looked at in three years.
+   A dormant crypto-miner, 364,909 failed root logins, and 7 GB of database dumps
+   in the public web root.
+3. **[How to Actually Make WordPress Fast](blog/03-how-to-actually-make-wordpress-fast.md)**
+   — the five fixes in payoff order, and the four-part modernization that bought
+   30 ms out of 1580.
+4. **[One Server, Eleven Apps](blog/04-one-server-many-apps.md)**
+   — 52 containers on a single box, and the layout that keeps it boring.
 
 ---
 
