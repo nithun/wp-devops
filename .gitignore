@@ -1,0 +1,29 @@
+# Never commit secrets. The stack reads credentials from .env; only the
+# example is tracked.
+.env
+*.env
+!.env.example
+.secrets/
+*.pem
+*.key
+id_rsa*
+*.p12
+
+# Site data — if someone runs the stack inside a clone, keep their site out of git
+stack/wp-content/
+stack/db-data/
+stack/db-backups/
+*.sql
+*.sql.gz
+
+# The learning log is per-user state, not shipped content
+.claude/memory/interactions.jsonl
+.claude/memory/triage.json
+.claude/daemon/
+
+# OS / editor noise
+.DS_Store
+Thumbs.db
+*.swp
+.idea/
+.vscode/
