@@ -7,6 +7,8 @@ time or real money at least once.
 add a new lesson citing `Supersedes: L-NNN` and explain what changed.
 
 Format: **symptom → cause → rule**. If it doesn't reduce to a rule, it isn't a
+
+Ids from 2026-11-26 on are `WPD-L-NNN`, continuing this ledger's own numbering (highest id here, bare or prefixed, plus one; grep only this file). Older bare ids keep their form; cite a lesson outside this workspace with its prefix (prefix-lesson-ids, `.cowork-bus/lessons/ID-PREFIXES.md`).
 lesson yet.
 
 The 14 below shipped with this toolkit. Yours start at L-015.
